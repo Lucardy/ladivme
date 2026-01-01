@@ -1,0 +1,81 @@
+RewriteEngine On
+
+# Configuración de CORS para desarrollo
+Header set Access-Control-Allow-Origin "*"
+Header set Access-Control-Allow-Methods "GET, POST, PUT, DELETE, OPTIONS"
+Header set Access-Control-Allow-Headers "Content-Type, Authorization, X-Requested-With"
+Header set Access-Control-Allow-Credentials "true"
+Header set Access-Control-Max-Age "3600"
+
+# Manejar preflight requests
+RewriteCond %{REQUEST_METHOD} OPTIONS
+RewriteRule ^(.*)$ $1 [R=200,L]
+
+# Forzar HTTPS solo en producción
+RewriteCond %{HTTP_HOST} ^ladivme\.com$ [OR]
+RewriteCond %{HTTP_HOST} ^www\.ladivme\.com$
+RewriteCond %{HTTPS} off
+RewriteRule ^(.*)$ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+# Forzar tipo de contenido JSON para las respuestas de la API
+<FilesMatch "\.php$">
+    Header set Content-Type "application/json; charset=utf-8"
+</FilesMatch>
+
+# Configuración de seguridad mejorada
+Options -Indexes
+ServerSignature Off
+Header set X-Content-Type-Options "nosniff"
+Header set X-Frame-Options "SAMEORIGIN"
+Header set X-XSS-Protection "1; mode=block"
+Header set Strict-Transport-Security "max-age=31536000; includeSubDomains"
+
+# Configuración de PHP optimizada
+php_flag display_errors off
+php_value error_reporting E_ALL
+php_value error_log "error.log"
+php_value upload_max_filesize 20M
+php_value post_max_size 20M
+php_value max_execution_time 300
+php_value max_input_time 300
+php_value memory_limit 256M
+
+# Compresión GZIP mejorada
+<IfModule mod_deflate.c>
+    AddOutputFilterByType DEFLATE application/json
+    AddOutputFilterByType DEFLATE text/plain
+    AddOutputFilterByType DEFLATE text/html
+    AddOutputFilterByType DEFLATE text/xml
+    AddOutputFilterByType DEFLATE text/css
+    AddOutputFilterByType DEFLATE application/xml
+    AddOutputFilterByType DEFLATE application/xhtml+xml
+    AddOutputFilterByType DEFLATE application/rss+xml
+    AddOutputFilterByType DEFLATE application/javascript
+    AddOutputFilterByType DEFLATE application/x-javascript
+</IfModule>
+
+# Caché optimizada
+<IfModule mod_expires.c>
+    ExpiresActive On
+    ExpiresByType image/jpg "access plus 1 year"
+    ExpiresByType image/jpeg "access plus 1 year"
+    ExpiresByType image/gif "access plus 1 year"
+    ExpiresByType image/png "access plus 1 year"
+    ExpiresByType image/webp "access plus 1 year"
+    ExpiresByType text/css "access plus 1 month"
+    ExpiresByType application/javascript "access plus 1 month"
+    ExpiresByType application/json "access plus 0 seconds"
+</IfModule>
+
+# Protección de archivos sensibles
+<FilesMatch "^(db\.php|error\.log|\.env|\.git|\.htaccess)$">
+    Order allow,deny
+    Deny from all
+</FilesMatch>
+
+# Redirigir errores a JSON
+ErrorDocument 400 '{"success":false,"error":"Solicitud incorrecta"}'
+ErrorDocument 401 '{"success":false,"error":"No autorizado"}'
+ErrorDocument 403 '{"success":false,"error":"Acceso prohibido"}'
+ErrorDocument 404 '{"success":false,"error":"Endpoint no encontrado"}'
+ErrorDocument 500 '{"success":false,"error":"Error interno del servidor"}' 

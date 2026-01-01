@@ -1,0 +1,49 @@
+# Habilitar el motor de reescritura
+RewriteEngine On
+
+# Configurar tipos MIME
+AddType application/javascript .js
+AddType application/javascript .mjs
+AddType text/css .css
+AddType application/json .json
+
+# Forzar tipos MIME
+<FilesMatch "\.(js|mjs)$">
+    ForceType application/javascript
+</FilesMatch>
+
+<FilesMatch "\.css$">
+    ForceType text/css
+</FilesMatch>
+
+<FilesMatch "\.json$">
+    ForceType application/json
+</FilesMatch>
+
+# Redirigir todo el tráfico a HTTPS
+RewriteCond %{HTTPS} off
+RewriteRule ^(.*)$ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+# Redirigir www a no-www
+RewriteCond %{HTTP_HOST} ^www\.(.+)$ [NC]
+RewriteRule ^(.*)$ https://%1/$1 [R=301,L]
+
+# Asegurar que los archivos estáticos se sirvan correctamente
+<Directory "/assets">
+    Options -Indexes
+    AllowOverride None
+    Require all granted
+</Directory>
+
+# Redirigir archivos estáticos a serve.php
+RewriteCond %{REQUEST_URI} \.(css|js|mjs|json)$ [NC]
+RewriteRule ^assets/(.*)$ api/serve.php?file=$1 [L,QSA]
+
+# Manejar rutas de la API
+RewriteCond %{REQUEST_URI} ^/api/ [NC]
+RewriteRule ^api/(.*)$ api/$1 [L,QSA]
+
+# Redirigir todas las demás solicitudes a index.html
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^(.*)$ index.html [L] 
